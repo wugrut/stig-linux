@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "name": "stig-linux",
+  "label": "STIG Remediation",
+  "description": "Enterprise Linux STIG Compliance, Remediation & Rollback Console",
+  "icon": "security-high",
+  "priority": 10,
+  "requires": {
+    "cockpit": ">= 200"
+  },
+  "content-security-policy": "default-src 'self' 'unsafe-inline' 'unsafe-eval' data:;"
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Linux STIG Automated Compliance Audit
+Documentation=https://public.cyber.mil/stigs/
+After=network.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/stig-linux
+ExecStart=/opt/stig-linux/main.sh check
+StandardOutput=journal+console
+StandardError=journal+console
+Nice=19
+IOSchedulingClass=idle

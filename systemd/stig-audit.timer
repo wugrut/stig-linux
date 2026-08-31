@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily Linux STIG Compliance Audit Timer
+Documentation=https://public.cyber.mil/stigs/
+
+[Timer]
+# Run every night at 02:00 UTC with randomized delay to prevent host spikes
+OnCalendar=*-*-* 02:00:00 UTC
+RandomizedDelaySec=1800
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,79 @@
+﻿#!/usr/bin/env bash
+# ==============================================================================
+# Finding Module: V_238288 (Imported from DISA STIG XCCDF)
+# Title: The Ubuntu operating system must generate audit records for successful/unsuccessful uses of the passwd command.
+# Severity: MEDIUM
+# Target OS: ubuntu20
+# ==============================================================================
+
+V_238288_meta() {
+    cat <<META_EOF
+ID=V-238288
+TITLE=The Ubuntu operating system must generate audit records for successful/unsuccessful uses of the passwd command.
+SEVERITY=MEDIUM
+SUPPORTED_OS=ubuntu20
+ROLLBACK_SUPPORT=partial
+REBOOT_REQUIRED=no
+SERVICE_RESTART=no
+MANUAL_REVIEW=yes
+AFFECTED_FILES=manual_review
+AFFECTED_SERVICES=none
+DESCRIPTION=Without generating audit records that are specific to the security and mission needs of the organization, it would be difficult to establish, correlate, and investigate the events relating to an incident or identify those responsible for one. 
+ 
+Audit records can be generated from various components within the information system (e.g., module or policy filter).false
+META_EOF
+}
+
+V_238288_applicable() {
+    return 0
+}
+
+V_238288_manual_note() {
+    cat <<MANUAL_EOF
+DISA STIG CHECK PROCEDURE:
+Verify that an audit event is generated for any successful/unsuccessful use of the \"passwd\" command.  
+ 
+Check the currently configured audit rules with the following command: 
+ 
+$ sudo auditctl -l | grep -w passwd 
+ 
+-a always,exit -F path=/usr/bin/passwd -F perm=x -F auid>=1000 -F auid!=-1 -k privileged-passwd 
+ 
+If the command does not return a line that matches the example or the line is commented out, this is a finding. 
+ 
+Note: The \"-k\" allows for specifying an arbitrary identifier, and the string after it does not need to match the example output above.
+
+DISA STIG REMEDIATION FIX TEXT:
+Configure the audit system to generate an audit event for any successful/unsuccessful uses of the \"passwd\" command.  
+ 
+Add or update the following rule in the \"/etc/audit/rules.d/stig.rules\" file: 
+ 
+-a always,exit -F path=/usr/bin/passwd -F perm=x -F auid>=500 -F auid!=4294967295 -k privileged-passwd 
+   
+To reload the rules file, issue the following command: 
+ 
+$ sudo augenrules --load
+MANUAL_EOF
+}
+
+V_238288_check() {
+    echo "${STATUS_MANUAL}: Review check procedure in manual note."
+    return 0
+}
+
+V_238288_apply() {
+    local run_id="${1:-}"
+    local is_dry_run="${2:-false}"
+
+    if [[ "$is_dry_run" == "true" ]]; then
+        echo "${STATUS_PLANNED}: [Dry-Run] Manual remediation required for V-238288."
+        return 0
+    fi
+
+    echo "${STATUS_MANUAL}: Manual remediation required. Consult manual note for fix instructions."
+    return 0
+}
+
+V_238288_verify() {
+    V_238288_check
+}

@@ -1,0 +1,2 @@
+﻿Hostname,FQDN,OSTarget,OSName,Kernel,LastSeen,LastRunID,LastMode,TotalFindings,Compliant,Open,Manual,Failed
+server-prod-01,server-prod-01.internal.mil,rhel9,Red Hat Enterprise Linux 9,5.14.0,2026-08-31T18:30:00Z,20260831_183000,check,10,7,2,1,0

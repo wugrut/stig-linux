@@ -1,0 +1,39 @@
+name: STIG Linux CI & Verification Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    # Run weekly on Sunday at 04:00 UTC to verify DISA benchmark freshness
+    - cron: '0 4 * * 0'
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: STIG Linux Validation & Compliance Suite
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Validate Shell Syntax & Finding API Compliance
+        run: |
+          chmod +x main.sh tools/*.sh
+          ./tools/lint_findings.sh
+
+      - name: Run End-to-End Automated Regression Tests
+        run: |
+          ./tools/test_suite.sh
+
+      - name: Execute Fleet Aggregation & Build Visual Dashboard
+        run: |
+          ./tools/aggregate_reports.sh
+
+      - name: Upload Compliance Artifacts & HTML Dashboard
+        uses: actions/upload-artifact@v4
+        with:
+          name: enterprise-stig-reports
+          path: reports/

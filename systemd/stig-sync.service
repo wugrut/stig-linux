@@ -1,0 +1,14 @@
+[Unit]
+Description=Linux STIG DISA Benchmark Auto-Synchronization Pipeline
+Documentation=https://public.cyber.mil/stigs/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/stig-linux
+ExecStart=/opt/stig-linux/tools/auto_sync.sh
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=600

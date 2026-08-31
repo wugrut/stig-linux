@@ -1,0 +1,12 @@
+[Unit]
+Description=Weekly DISA STIG Benchmark Sync Timer
+Documentation=https://public.cyber.mil/stigs/
+
+[Timer]
+# Run weekly on Sunday at 03:00 UTC
+OnCalendar=Sun *-*-* 03:00:00 UTC
+RandomizedDelaySec=3600
+Persistent=true
+
+[Install]
+WantedBy=timers.target

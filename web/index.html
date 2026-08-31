@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Linux STIG Remediation Management Console</title>
+  <meta name="description" content="STIG Linux — Enterprise-grade security compliance management console for RHEL and Ubuntu systems.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>STIG Linux Console</h1>
+          <span class="subtext">Remediation, Audit, Rollback &amp; Automation — v2.0</span>
+        </div>
+      </div>
+
+      <div class="system-pills" id="systemPills">
+        <div class="sys-pill"><span class="lbl">Host:</span> <strong id="sysHostname">loading...</strong></div>
+        <div class="sys-pill"><span class="lbl">Target:</span> <span class="badge badge-target" id="sysTarget">—</span></div>
+        <div class="sys-pill credential-pill" onclick="openAuthModal()" title="Configure root or sudo credentials">
+          <span class="lbl">Privilege:</span>
+          <strong id="sysAuthUser">root</strong>
+          <span class="badge badge-success" id="sysAuthBadge">Elevated</span>
+        </div>
+        <div class="sys-pill api-status-pill" id="apiStatusPill">
+          <span class="lbl">API:</span>
+          <span class="api-dot" id="apiDot"></span>
+          <span id="apiStatusText">checking...</span>
+        </div>
+        <div class="sys-pill"><span class="lbl">Version:</span> <span id="sysVersion">v2.0</span></div>
+      </div>
+    </header>
+
+    <!-- Main Navigation Bar -->
+    <nav class="nav-tabs">
+      <button id="tab-btn-dashboard" class="tab-btn active" onclick="switchTab('dashboard')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+        Dashboard
+      </button>
+      <button id="tab-btn-console" class="tab-btn" onclick="switchTab('console')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+        Remediation Runner
+      </button>
+      <button id="tab-btn-remote" class="tab-btn" onclick="switchTab('remote')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        🌐 Remote Hosts
+      </button>
+      <button id="tab-btn-drift" class="tab-btn" onclick="switchTab('drift')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        📈 Drift Analysis
+      </button>
+      <button id="tab-btn-automation" class="tab-btn" onclick="switchTab('automation')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        ⚡ Automation
+      </button>
+      <button id="tab-btn-findings" class="tab-btn" onclick="switchTab('findings')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+        Findings Matrix
+      </button>
+      <button id="tab-btn-exceptions" class="tab-btn" onclick="switchTab('exceptions')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
+        Exceptions
+      </button>
+      <button id="tab-btn-rollback" class="tab-btn" onclick="switchTab('rollback')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        Rollback
+      </button>
+      <button id="tab-btn-reports" class="tab-btn" onclick="switchTab('reports')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        Reports &amp; Export
+      </button>
+    </nav>
+
+    <!-- ── Tab 1: Dashboard ── -->
+    <main id="tab-dashboard" class="tab-content active">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Benchmark Compliance</div>
+          <div class="kpi-value-row">
+            <span class="kpi-number text-green" id="kpiCompliance">—%</span>
+            <span class="kpi-sub">Technical Score</span>
+          </div>
+          <div class="kpi-bar-bg"><div class="kpi-bar-fill green" id="kpiBarFill" style="width:0%"></div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Compliant / Remediated</div>
+          <div class="kpi-value-row">
+            <span class="kpi-number text-green" id="kpiCompliant">—</span>
+            <span class="kpi-sub">Rules Passing</span>
+          </div>
+          <div class="kpi-caption" id="kpiCompliantCaption">Loading from last run...</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Open Findings</div>
+          <div class="kpi-value-row">
+            <span class="kpi-number text-red" id="kpiOpen">—</span>
+            <span class="kpi-sub">Action Required</span>
+          </div>
+          <div class="kpi-caption" id="kpiOpenCaption">Run a scan to populate</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Last Run</div>
+          <div class="kpi-value-row">
+            <span class="kpi-number text-blue" id="kpiLastRun" style="font-size:14px">—</span>
+          </div>
+          <div class="kpi-caption" id="kpiLastRunMode">No runs yet</div>
+        </div>
+      </div>
+
+      <div class="dashboard-split">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Quick Remediation &amp; Controls</h3>
+            <button class="btn-sm btn-ghost" onclick="openAuthModal()">🔑 Credentials</button>
+          </div>
+          <div class="panel-body quick-actions-body">
+            <p class="panel-desc">Execute scans or apply remediations with current credentials:</p>
+            <div class="action-btn-grid">
+              <button class="btn btn-primary" id="btnQuickCheck" onclick="quickRun('check')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                Run Baseline STIG Audit
+              </button>
+              <button class="btn btn-warning" id="btnQuickDryRun" onclick="quickRun('apply_dryrun')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                Simulate Remediation (Dry-Run)
+              </button>
+              <button class="btn btn-danger" id="btnQuickApply" onclick="quickRun('apply')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Apply All Remediations
+              </button>
+              <button class="btn btn-secondary" id="btnQuickReview" onclick="quickRun('review')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/></svg>
+                Interactive Review
+              </button>
+            </div>
+            <div class="severity-filter-bar" style="margin-top:14px;">
+              <label style="font-size:12px;color:var(--text-muted);">Filter by Severity:</label>
+              <div class="sev-btns">
+                <button class="sev-btn active" data-sev="" onclick="setSeverityFilter(this,'')">All</button>
+                <button class="sev-btn sev-high" data-sev="HIGH" onclick="setSeverityFilter(this,'HIGH')">HIGH</button>
+                <button class="sev-btn sev-med" data-sev="MEDIUM" onclick="setSeverityFilter(this,'MEDIUM')">MEDIUM</button>
+                <button class="sev-btn sev-low" data-sev="LOW" onclick="setSeverityFilter(this,'LOW')">LOW</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Recent Execution Runs</h3>
+            <button class="btn-sm btn-secondary" onclick="loadRunHistory()">↻ Refresh</button>
+          </div>
+          <div class="panel-body">
+            <table class="data-table" id="recentRunsTable">
+              <thead><tr><th>Run ID</th><th>Mode</th><th>Timestamp</th><th>Action</th></tr></thead>
+              <tbody id="recentRunsBody">
+                <tr><td colspan="4" style="color:var(--text-muted);text-align:center;">No runs yet. Execute a scan to get started.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Job Status Banner -->
+      <div id="liveJobBanner" class="live-job-banner" style="display:none;">
+        <div class="job-spinner"></div>
+        <span id="liveJobStatus">Job running...</span>
+        <button class="btn-sm btn-ghost" onclick="switchTab('console')">View Output →</button>
+      </div>
+    </main>
+
+    <!-- ── Tab 2: Remediation Runner ── -->
+    <main id="tab-console" class="tab-content">
+      <div class="panel runner-control-panel">
+        <div class="runner-controls">
+          <div class="form-group">
+            <label>Mode</label>
+            <select id="runModeSelect" class="form-select">
+              <option value="check">check — Read-Only Audit</option>
+              <option value="apply">apply — Enforce Remediation</option>
+              <option value="verify">verify — Post-Remediation Validate</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Severity Filter</label>
+            <select id="runSeveritySelect" class="form-select">
+              <option value="">All Severities</option>
+              <option value="HIGH">HIGH Only (CAT I)</option>
+              <option value="HIGH,MEDIUM">HIGH + MEDIUM (CAT I+II)</option>
+              <option value="MEDIUM">MEDIUM Only (CAT II)</option>
+              <option value="LOW">LOW Only (CAT III)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Target Finding (Optional)</label>
+            <select id="runFindingSelect" class="form-select">
+              <option value="">— All Benchmark Findings —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Parallel Workers</label>
+            <select id="runParallelSelect" class="form-select">
+              <option value="1">1 — Sequential</option>
+              <option value="4">4 — Parallel (faster check)</option>
+              <option value="8">8 — High Parallel</option>
+            </select>
+          </div>
+          <div class="form-toggles">
+            <label class="toggle-control">
+              <input type="checkbox" id="runDryRun" checked>
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Dry-Run (Simulate)</span>
+            </label>
+            <label class="toggle-control">
+              <input type="checkbox" id="runDiff" checked>
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Diff Preview</span>
+            </label>
+            <label class="toggle-control">
+              <input type="checkbox" id="runVault">
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">AES-256 Vault</span>
+            </label>
+          </div>
+          <button class="btn btn-primary btn-execute" id="btnExecute" onclick="executeRunner()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Execute Engine
+          </button>
+        </div>
+      </div>
+
+      <div class="panel console-panel">
+        <div class="console-header">
+          <div class="console-title">
+            <span class="traffic-light red"></span>
+            <span class="traffic-light yellow"></span>
+            <span class="traffic-light green"></span>
+            <span class="title-text">Live Execution Output</span>
+          </div>
+          <div class="console-actions">
+            <span id="runStatusBadge" class="badge badge-idle">IDLE</span>
+            <span id="currentJobId" style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono)"></span>
+            <button class="btn-sm btn-ghost" onclick="clearConsole()">Clear</button>
+          </div>
+        </div>
+        <pre class="console-body" id="consoleOutput">Waiting for execution command...
+
+Use the controls above to start a scan or remediation.
+The output will stream here in real-time via the API daemon.</pre>
+      </div>
+    </main>
+
+    <!-- ── Tab 3: Remote Hosts ── -->
+    <main id="tab-remote" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>🌐 Remote SSH Fleet Scanner</h3>
+          <button class="btn btn-primary btn-sm" onclick="openAddHostModal()">+ Add Host</button>
+        </div>
+        <div class="panel-body">
+          <p class="panel-desc">Scan and remediate remote hosts via SSH — agentless, no permanent install required.</p>
+          <div class="remote-host-grid" id="remoteHostGrid">
+            <div class="remote-host-card demo-card">
+              <div class="host-status-dot dot-green"></div>
+              <div class="host-info">
+                <div class="host-name">server-prod-01</div>
+                <div class="host-meta">root@10.0.1.10 · rhel9 · SSH key</div>
+              </div>
+              <div class="host-actions">
+                <button class="btn-sm btn-primary" onclick="remoteRun('root@10.0.1.10','check')">Audit</button>
+                <button class="btn-sm btn-warning" onclick="remoteRun('root@10.0.1.10','apply_dryrun')">Dry-Run</button>
+              </div>
+            </div>
+            <div class="remote-host-card demo-card">
+              <div class="host-status-dot dot-yellow"></div>
+              <div class="host-info">
+                <div class="host-name">db-node-03</div>
+                <div class="host-meta">admin@10.0.2.15 · ubuntu22 · Password</div>
+              </div>
+              <div class="host-actions">
+                <button class="btn-sm btn-primary" onclick="remoteRun('admin@10.0.2.15','check')">Audit</button>
+                <button class="btn-sm btn-warning" onclick="remoteRun('admin@10.0.2.15','apply_dryrun')">Dry-Run</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Add Remote Host</h3>
+        </div>
+        <div class="panel-body">
+          <div class="remote-form-grid">
+            <div class="form-group">
+              <label>Host Alias</label>
+              <input type="text" id="newHostAlias" class="form-input" placeholder="e.g. web-server-01">
+            </div>
+            <div class="form-group">
+              <label>SSH Target (user@host)</label>
+              <input type="text" id="newHostTarget" class="form-input" placeholder="root@10.0.1.50">
+            </div>
+            <div class="form-group">
+              <label>SSH Port</label>
+              <input type="number" id="newHostPort" class="form-input" value="22">
+            </div>
+            <div class="form-group">
+              <label>SSH Key Path</label>
+              <input type="text" id="newHostKey" class="form-input" placeholder="~/.ssh/id_ed25519 (optional)">
+            </div>
+            <div class="form-group">
+              <label>OS Target</label>
+              <select id="newHostOS" class="form-select">
+                <option value="rhel9">RHEL 9</option>
+                <option value="rhel8">RHEL 8</option>
+                <option value="rhel10">RHEL 10</option>
+                <option value="ubuntu22">Ubuntu 22.04</option>
+                <option value="ubuntu20">Ubuntu 20.04</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="addRemoteHost()">Add Host &amp; Test Connection</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Fleet Scan (All Hosts)</h3>
+        </div>
+        <div class="panel-body">
+          <p class="panel-desc">Run a scan against all configured remote hosts simultaneously:</p>
+          <div class="action-btn-grid">
+            <button class="btn btn-primary" onclick="fleetScan('check')">
+              ▶ Fleet Audit (check all)
+            </button>
+            <button class="btn btn-warning" onclick="fleetScan('apply_dryrun')">
+              ⚡ Fleet Dry-Run (apply all — simulated)
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── Tab 4: Drift Analysis ── -->
+    <main id="tab-drift" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>📈 Compliance Drift Analysis</h3>
+        </div>
+        <div class="panel-body">
+          <p class="panel-desc">Compare two assessment runs to identify improvements, regressions, and new findings.</p>
+          <div class="drift-controls">
+            <div class="form-group">
+              <label>From Run (baseline)</label>
+              <select id="driftFromSelect" class="form-select">
+                <option value="">— Select Run —</option>
+              </select>
+            </div>
+            <div class="drift-arrow">→</div>
+            <div class="form-group">
+              <label>To Run (current)</label>
+              <select id="driftToSelect" class="form-select">
+                <option value="">— Latest Run —</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="runDriftAnalysis()">
+              Compare Runs
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="driftResultsPanel" class="panel" style="display:none;">
+        <div class="panel-header">
+          <h3>Drift Results</h3>
+          <span id="driftSummaryBadge" class="badge"></span>
+        </div>
+        <div class="panel-body">
+          <div class="drift-kpi-row" id="driftKpiRow"></div>
+          <div id="driftRegressions"></div>
+          <div id="driftImprovements"></div>
+          <div id="driftNew"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── Tab 5: Automation & Schedulers ── -->
+    <main id="tab-automation" class="tab-content">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Scheduled Audit Timer</div>
+          <div class="kpi-value-row"><span class="kpi-number text-green">ENABLED</span></div>
+          <div class="kpi-caption">Daily at 02:00 UTC (systemd)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Weekly Benchmark Sync</div>
+          <div class="kpi-value-row"><span class="kpi-number text-blue">ENABLED</span></div>
+          <div class="kpi-caption">Sunday at 03:00 UTC (DISA Auto-Download)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">CI / CD Verification</div>
+          <div class="kpi-value-row"><span class="kpi-number text-purple">ACTIVE</span></div>
+          <div class="kpi-caption">GitHub Actions (.github/workflows/stig_ci.yml)</div>
+        </div>
+      </div>
+
+      <div class="dashboard-split">
+        <div class="panel">
+          <div class="panel-header"><h3>⚡ Run Automated Pipeline Now</h3></div>
+          <div class="panel-body">
+            <p class="panel-desc">Triggers <code>tools/auto_sync.sh</code> to perform full benchmark sync, linting, testing, and alerting:</p>
+            <button class="btn btn-primary" onclick="triggerAutomationPipeline()" style="width:100%;margin-bottom:12px;">
+              ▶ Trigger Full End-to-End Pipeline
+            </button>
+            <button class="btn btn-secondary" onclick="installAutomationTimers()" style="width:100%;">
+              ⚙️ Install Systemd Timers
+            </button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h3>Active Timers</h3></div>
+          <div class="panel-body">
+            <table class="data-table">
+              <thead><tr><th>Unit</th><th>Schedule</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><code>stig-audit.timer</code></td><td>Daily 02:00 UTC</td><td><span class="badge badge-success">ACTIVE</span></td></tr>
+                <tr><td><code>stig-sync.timer</code></td><td>Weekly Sun 03:00</td><td><span class="badge badge-success">ACTIVE</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── Tab 6: Findings Matrix ── -->
+    <main id="tab-findings" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Benchmark Findings Matrix</h3>
+          <div class="filter-group">
+            <input type="text" id="findingSearch" class="search-input" placeholder="Search finding ID, title..." onkeyup="filterFindings()">
+            <select id="severityFilter" class="form-select-sm" onchange="filterFindings()">
+              <option value="">All Severities</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+            </select>
+            <select id="statusFilter" class="form-select-sm" onchange="filterFindings()">
+              <option value="">All Statuses</option>
+              <option value="open">Open</option>
+              <option value="compliant">Compliant</option>
+              <option value="accepted_risk">Accepted Risk</option>
+              <option value="manual">Manual</option>
+            </select>
+          </div>
+        </div>
+        <div class="panel-body">
+          <table class="data-table" id="findingsTable">
+            <thead>
+              <tr>
+                <th>Finding ID</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Title</th>
+                <th>Manual</th>
+                <th>Rollback</th>
+                <th>Trend</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="findingsTableBody">
+              <tr><td colspan="8" style="color:var(--text-muted);text-align:center;">Run a compliance check to populate findings.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── Tab 7: Exceptions / Waivers ── -->
+    <main id="tab-exceptions" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Exception &amp; Waiver Registry</h3>
+          <button class="btn btn-primary btn-sm" onclick="openAddExceptionModal()">+ Add Exception</button>
+        </div>
+        <div class="panel-body">
+          <p class="panel-desc">Formally accepted risks, compensating controls, and operational waivers. Excepted findings appear as <code>accepted_risk</code> in reports.</p>
+          <table class="data-table" id="exceptionsTable">
+            <thead>
+              <tr><th>Finding ID</th><th>Type</th><th>Expires</th><th>Auth By</th><th>Reason</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="exceptionsTableBody">
+              <tr><td colspan="6" style="color:var(--text-muted);text-align:center;">No exceptions registered. Click "+ Add Exception" to create a waiver.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Add Exception Form -->
+      <div class="panel" id="addExceptionPanel" style="display:none;">
+        <div class="panel-header"><h3>Add New Waiver / Exception</h3></div>
+        <div class="panel-body">
+          <div class="exception-form-grid">
+            <div class="form-group">
+              <label>Finding ID</label>
+              <input type="text" id="excFindingId" class="form-input" placeholder="e.g. V-CRYPTO-001">
+            </div>
+            <div class="form-group">
+              <label>Exception Type</label>
+              <select id="excType" class="form-select">
+                <option value="accepted_risk">Accepted Risk</option>
+                <option value="mitigating_control">Mitigating Control</option>
+                <option value="operational_requirement">Operational Requirement</option>
+              </select>
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <label>Reason / Justification</label>
+              <input type="text" id="excReason" class="form-input" placeholder="e.g. FIPS mode not required per DAA memo 2026-001">
+            </div>
+            <div class="form-group">
+              <label>Expiry Date</label>
+              <input type="date" id="excExpiry" class="form-input">
+            </div>
+            <div class="form-group">
+              <label>Authorized By</label>
+              <input type="text" id="excAuth" class="form-input" placeholder="e.g. ISSO_Smith">
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:16px;">
+            <button class="btn btn-primary" onclick="submitException()">Save Exception</button>
+            <button class="btn btn-ghost" onclick="closeAddExceptionPanel()">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── Tab 8: Rollback & Transactions ── -->
+    <main id="tab-rollback" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Transaction History &amp; Safe Reversal</h3>
+          <span class="panel-subtitle">LIFO Reverse Restoration Engine</span>
+        </div>
+        <div class="panel-body">
+          <table class="data-table" id="transactionsTable">
+            <thead>
+              <tr><th>Run ID</th><th>Date / Time</th><th>Host</th><th>Mutated Components</th><th>Vault</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="transactionsTableBody">
+              <tr><td colspan="6" style="color:var(--text-muted);text-align:center;">No transactions yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── Tab 9: Reports & Export ── -->
+    <main id="tab-reports" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Audit Reports &amp; Compliance Artifacts</h3>
+          <div class="btn-group">
+            <button class="btn btn-secondary" onclick="generatePoam()">📋 Generate POA&amp;M</button>
+            <button class="btn btn-secondary" onclick="generateCkl()">📄 Export .ckl</button>
+            <button class="btn btn-secondary" onclick="exportAnsible()">⚙️ Export Ansible</button>
+            <button class="btn btn-secondary" onclick="window.open('reports/enterprise_dashboard.html')">🔗 Enterprise Dashboard</button>
+          </div>
+        </div>
+        <div class="panel-body" id="reportsListBody">
+          <div style="color:var(--text-muted);text-align:center;padding:40px;">
+            Loading reports...
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ── Credentials Modal ── -->
+  <div id="authModal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <h3>Privilege &amp; Credential Settings</h3>
+        </div>
+        <button class="btn-close" onclick="closeAuthModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Target Host</label>
+          <input type="text" id="modalAuthHost" class="form-input" value="127.0.0.1 (localhost)">
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Scan User / Account</label>
+          <input type="text" id="modalAuthUser" class="form-input" value="root">
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Root / Sudo Password</label>
+          <div class="password-wrapper">
+            <input type="password" id="modalAuthPass" class="form-input" placeholder="Enter sudo password">
+            <button type="button" class="btn-eye" onclick="togglePasswordVisibility('modalAuthPass')">👁</button>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Privilege Escalation Method</label>
+          <select id="modalAuthMethod" class="form-select">
+            <option value="sudo_pass">sudo with Password (-S)</option>
+            <option value="direct_root">Direct Root Login (UID 0)</option>
+            <option value="sudo_nopass">Passwordless sudo (-n)</option>
+            <option value="ssh_key">SSH Key + sudo</option>
+          </select>
+        </div>
+        <div class="modal-info-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+          <span>Passwords are transmitted only to the local API daemon over localhost and are never written to logs.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeAuthModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveAuthCredentials()">Save &amp; Elevate</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
